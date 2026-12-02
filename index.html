@@ -1,4 +1,16 @@
 <!DOCTYPE html>
+<!-- v20261202g_settle_suggest_tiles -->
+<!-- (2026-12-02 g) 💰 티켓 💡 정산 제안 — [제안대로 채우기] 를 빼고 «정산 상품금액»·«정산 배송료» 칸 자체를 단추로: 누르면 그 칸에 제안 값(✓ 반영됨 · 테두리 강조) · 다시 누르면 그 칸만 지움 · 칸에 다른 값이 있으면 한 번 묻고 바꿈. [정산 안 됨으로 바꾸기]·[지우기](두 칸 다) 는 한 줄(제니). SQL 없음. -->
+<!-- v20261202f_settle_suggest_button -->
+<!-- (2026-12-02 f) 💰 티켓 💡 정산 제안 — 카페24 조회는 [제안 보기] 를 눌렀을 때만(티켓 열 때 자동 조회 안 함) · [지우기] 는 늘 보임(두 칸 다 비면 흐림 · 조회 전에도) · 운영팀만(그대로). 정산 마감 시점은 지나간 시각만 넣는다(화면 + SQL settle_closing_set 검사)(제니). SQL = sql/settle_closings.sql 다시 적용. -->
+<!-- v20261202e_settle_suggest_csqty -->
+<!-- (2026-12-02 e) 💰 티켓 💡 정산 제안 — 상품금액 수량을 티켓 ① «CS 접수 수량» 으로(고치는 중인 값 그대로 따라감 · 비었으면 카페24 주문 수량) · 근거에 «× 1 (CS 접수 수량 · 주문 수량 2)» 처럼 둘을 함께 적음(제니). SQL 없음. -->
+<!-- v20261202d_settle_suggest_clear -->
+<!-- (2026-12-02 d) 💰 티켓 💡 정산 제안 — [지우기] 단추(두 칸 비움 · 칸에 값이 있을 때만 · 저장해야 반영) · 배송료 근거를 줄마다 «금액 + 뜻» 으로: «+6,000 반품 배송비(카페24에서 차감한 금액)» / «−3,000 이미 정산된 초도 배송비(고객에게 환불됨)» («돌려준 첫 배송비» 가 헷갈린다 · 제니). SQL 없음. -->
+<!-- v20261202c_settle_tabs -->
+<!-- (2026-12-02 c) 💰 정산 관리 — 운영팀은 탭 둘(«정산 양식 · 수수료표» / «정산 마감 시점»)로 나눔 · 소제목 번호를 동그라미 숫자로 크게(①②③ 글자가 작아 안 보임) · 수수료표 목록은 다시 ③. 티켓 💡 정산 제안을 다시 그림: 머리에 종류·«정산됨/정산 안 됨» 알약 · 근거 = 클레임 시각과 마감 시각을 나란히 + 사람 말 한 줄 · 상품금액·배송료를 큰 숫자 칸 둘로(− 빨강 · + 초록) · 칸 값이 다르면 칸 안에 경고 (제니). SQL 없음. -->
+<!-- v20261202a_settle_suggest -->
+<!-- (2026-12-02 a) 💰 티켓 정산 상품금액·배송료 💡 제안(제니) — ①정산 관리 ③ «정산 마감 시점»(정산월마다 시·분·초 KST · 운영팀만 · 표 settle_closings · 10월 2026-11-04 23:08:26 넣음) · 수수료표 목록은 ④ 로. ②티켓 상세 정산 칸 아래 제안(새 엣지 함수 settle-claim-lookup · 카페24 GET 만): 클레임 시작 시각 > 주문월 마감 = 정산됨 · 상품금액 환불 −(판매가+옵션)×수량/교환 + · 배송료 = 카페24 배송비 차감 − (정산됨이면 돌려준 초도 배송비) · 네이버페이 = 사람이 입력 · 클레임 없음 = 사람이 입력 · [정산됨↔안 됨] 뒤집기(카페24는 철회된 신청을 안 남김) · [제안대로 채우기] 는 빈 칸만. SQL = sql/settle_closings.sql(dev 적용). -->
 <!-- v20261202b_supplier_modal_view -->
 <!-- (2026-12-02 b) 🏭 상품 정보 «거래중 총 공급사» 카드 — CS매니저도 눌러 «공급사 관리» 창을 보기 전용으로 연다(제니). 채널 단추·배송비 칸·저장은 운영팀·센터장만(잠긴 채 보임 · 머리에 «보기 전용» 표시 · 카드에 🔍). 연락망 탭은 그대로(읽기는 누구나 · 붙여넣기는 운영팀). SQL 없음. -->
 <!-- v20261201m_fee_kind_rename -->
@@ -27347,6 +27359,314 @@ async function csFetchVariantOpts(productCodes, onStep){
   }
   return found;
 }
+// ── 티켓 «정산 상품금액·정산 배송료» 제안 (2026-12-01 · 제니) ─────────────────────────
+// ★ 정산 여부 = 그 주문월의 «정산 마감 시점»(정산 관리 ③ · settle_closings) 에 주문이 어떤 상태였나.
+//   마감 때 취소·교환·반품의 신청·처리중·완료면 제외, 그 밖(입금전~구매확정)은 포함(제니).
+//   → 클레임이 시작된 시각(고객 신청 시각 · 없으면 처리 시각 중 가장 이른 것) > 마감 시점 = «정산됨».
+//   마감에 빠진 주문은 다음 달에 안 들어간다(대상 기간이 다르다 · 제니) → 티켓으로만 반영한다.
+// ★ 카페24는 «철회된 신청» 을 남기지 않는다(12-01 실측 · 20261030-0005871 교환 신청→철회→반품).
+//   그래서 판단을 사람이 한 번 눌러 뒤집을 수 있게 한다.
+// ★ 상품금액: 환불(반품·취소) — 정산됨 −(판매가+옵션가)×수량 · 안 됨 0
+//            교환 — 정산됨 0 · 안 됨 +(판매가+옵션가)×수량
+// ★ 배송료(공급사에 줄 돈 + · 받을 돈 −): 카페24 «배송비 차감»(return_shipping_fee, 음수) → +
+//   정산됨이면 돌려준 초도 배송비만큼 −(반품 refund_shipping_fee · 취소 shipping_fee 음수).
+//   클레임 한 건 값이라 그 클레임의 첫 품목 티켓에만 붙인다.
+//   네이버페이 주문형은 반품 배송비를 계좌로 따로 받는다 → 사람이 입력.
+// ★ 사람이 이미 넣은 칸은 덮지 않는다 — [제안대로 채우기] 는 빈 칸만 채운다.
+// ★ 10월 대조(12-01): 정산 여부 128/132 · 배송료(클레임 단위) 58/64.
+function csSettleSuggestCalc(info, closing, flip, csQty){
+  const n = (v)=> v==null ? 0 : Number(v)||0;
+  const z = (v)=> v===0 ? 0 : v;                     // −0 → 0 («-0» 로 안 보이게)
+  const d = info.dates || {};
+  const REQ = ['cancel_request_date','return_request_date','exchange_request_date'];
+  const DONE = ['cancel_date','return_confirmed_date','return_collected_date','exchange_date','refund_date'];
+  const pick = (ks)=> ks.map(k=>d[k]).filter(Boolean).sort();
+  const req = pick(REQ), done = pick(DONE);
+  const start = req[0] || done[0] || null;
+  const c = info.claim;
+  if(!c){
+    return {person:true, fee:null, ship:null,
+      reason:'카페24에 이 품목의 반품·취소·교환 기록이 없습니다. 금액 일부 보상 등은 직접 넣어 주세요.'};
+  }
+  const kindKo = {return:'반품', cancellation:'취소', exchange:'교환'}[c.kind] || c.kind;
+  const monthKo = (m)=> m ? (+m.slice(5,7))+'월' : '';
+  // ── 정산됐나 — 근거 한 줄(사람 말로)
+  let settled = false, basis = null, reason = '';
+  if(!closing){
+    reason = monthKo(kstDay(info.order_date).slice(0,7))+' 정산 마감 시점이 아직 등록되지 않아 «정산 안 됨» 으로 봅니다. (정산 관리 › 정산 마감 시점)';
+  } else if(!start){
+    reason = '카페24에 '+kindKo+' 시각이 없어 «정산 안 됨» 으로 봅니다.';
+  } else {
+    settled = new Date(start).getTime() > new Date(closing.closed_at).getTime();
+    basis = {what: kindKo+' '+(req[0]?'신청':'처리'), at: kstMin(start),
+      close: monthKo(closing.month)+' 마감', closeAt: kstMin(closing.closed_at)};
+    reason = settled
+      ? '마감 뒤에 '+kindKo+(c.kind==='cancellation'?'가':'이')+' 시작됐습니다 → 마감 때는 정상 주문이라 정산에 들어갔습니다.'
+      : '마감 전에 '+kindKo+(c.kind==='cancellation'?'가':'이')+' 시작됐습니다 → 마감 때 이미 '+kindKo+' 중이라 정산에서 빠졌습니다.';
+  }
+  if(flip) settled = !settled;
+  // ── 상품금액
+  // ★ 수량 = 티켓 ① «CS 접수 수량»(제니 12-02) — 3개 중 1개만 반품 같은 건. 없으면 카페24 주문 수량.
+  const unit = n(info.product_price) + n(info.option_price);
+  const cq = parseInt(csQty,10), orderQty = n(info.quantity);
+  const qty = cq>0 ? cq : orderQty;
+  const qtyNote = ' × '+qty+(cq>0 ? ' (CS 접수 수량'+(orderQty && orderQty!==cq ? ' · 주문 수량 '+orderQty : '')+')' : ' (카페24 주문 수량)');
+  let fee, feeHow;
+  if(c.kind==='exchange'){
+    fee = settled ? 0 : unit*qty;
+    feeHow = settled ? '이미 정산된 교환 — 더할 것 없음' : '정산에서 빠진 금액을 넣습니다 · '+unit.toLocaleString()+qtyNote;
+  } else {
+    fee = z(settled ? -unit*qty : 0);
+    feeHow = settled ? '정산된 금액을 되돌립니다 · '+unit.toLocaleString()+qtyNote : '정산에 안 들어갔으니 뺄 것 없음';
+  }
+  // ── 배송료
+  let ship = null, shipHow = '';
+  const first = (c.items||[])[0];
+  if(info.naverpay){
+    shipHow = '네이버페이 주문형 — 반품 배송비를 계좌로 따로 받으므로 직접 넣어 주세요';
+  } else if(first && first!==info.order_item_code){
+    ship = 0; shipHow = '같은 '+kindKo+'의 배송료는 첫 품목('+first.replace(/^.*-(\d+)$/,'-$1')+') 티켓에만 넣습니다';
+  } else {
+    const ded = z(-n(c.return_shipping_fee));       // 차감(음수) → 공급사에 줄 돈 +
+    let back = 0;
+    if(settled && c.kind==='return') back = n(c.refund_shipping_fee);
+    if(settled && c.kind==='cancellation' && n(c.shipping_fee)<0) back = -n(c.shipping_fee);
+    ship = z(ded - back);
+    // 줄마다 «금액 + 뜻» (제니 12-02: «돌려준 첫 배송비» 는 헷갈린다 → «이미 정산된 초도 배송비»)
+    shipHow = [];
+    shipHow.push(ded ? '+'+ded.toLocaleString()+'  '+kindKo+' 배송비 (카페24에서 차감한 금액)'
+                     : '카페24에서 차감한 '+kindKo+' 배송비 없음');
+    if(back) shipHow.push('−'+back.toLocaleString()+'  이미 정산된 초도 배송비 (고객에게 환불됨)');
+    if(c.kind==='exchange') shipHow.push('교환 배송비를 따로 받았으면 고쳐 주세요');
+  }
+  return {person:false, settled, flipped:!!flip, kindKo, basis, reason, fee, feeHow, ship, shipHow};
+}
+
+function CsSettleSuggest({orderItemCode, csQty, fee, ship, onFill, onClear}){
+  const [info,setInfo] = useState(null);      // 카페24 결과
+  const [closing,setClosing] = useState(undefined);
+  const [err,setErr] = useState('');
+  const [flip,setFlip] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const load = async ()=>{
+    if(!orderItemCode) return;
+    setBusy(true); setErr('');
+    try{
+      const {data,error} = await sb.functions.invoke('settle-claim-lookup',{body:{order_item_code:orderItemCode}});
+      if(error || !data || !data.found){ setErr((data&&data.reason) || (error&&error.message) || '카페24 조회 실패'); setInfo(null); return; }
+      setInfo(data);
+      const month = kstDay(data.order_date).slice(0,7);
+      const {data:rows} = await sb.from('settle_closings').select('month,closed_at').eq('month',month).limit(1);
+      setClosing((rows&&rows[0]) || null);
+    } catch(e){ setErr(String(e&&e.message||e)); }
+    finally{ setBusy(false); }
+  };
+  // ★ 카페24 조회는 [제안 보기] 를 눌렀을 때만(제니 12-02) — 티켓을 열 때마다 부르지 않는다.
+  useEffect(()=>{ setInfo(null); setClosing(undefined); setErr(''); setFlip(false); },[orderItemCode]);
+  if(!orderItemCode) return null;
+  const blank = (v)=> v==null || String(v).trim()==='';
+  const sbtn = (on)=>({padding:'5px 12px',borderRadius:6,fontSize:11.5,fontFamily:'inherit',fontWeight:600,
+    border:on?'none':'1px solid var(--border)',background:on?'var(--primary)':'transparent',
+    color:on?'#fff':'var(--text)',cursor:'pointer'});
+  // [지우기] 는 늘 보인다(제니 12-02 «없네?») — 두 칸이 다 비었으면 흐리게.
+  const hasVal = !blank(fee) || !blank(ship);
+  const clearBtn = onClear ? (
+    <button data-sg-clear disabled={!hasVal} onClick={onClear}
+      title={hasVal ? '정산 상품금액·정산 배송료 두 칸을 비웁니다 (저장해야 반영)' : '두 칸 다 비어 있습니다'}
+      style={{...sbtn(false), color:'var(--red-ink)', opacity:hasVal?1:.45, cursor:hasVal?'pointer':'default'}}>지우기</button>) : null;
+  const box = {border:'1px solid var(--border)',borderLeft:'3px solid var(--yellow)',borderRadius:8,padding:'10px 12px',
+    margin:'0 0 10px',fontSize:12,lineHeight:1.55,color:'var(--text)',background:'var(--card)'};
+  const title = <span style={{fontWeight:800,fontSize:12.5}}>💡 정산 제안</span>;
+  if(busy && !info) return <div style={box} data-settle-suggest>{title} <span style={{color:'var(--sub)'}}>· 카페24에서 계산하는 중…</span></div>;
+  if(!info && !err) return (
+    <div style={{...box, display:'flex', alignItems:'center', gap:8, flexWrap:'wrap'}} data-settle-suggest>
+      {title}
+      <button data-sg-open onClick={load} style={sbtn(true)}>제안 보기</button>
+      {clearBtn}
+      <span style={{fontSize:11,color:'var(--sub)'}}>카페24 반품·취소·교환 기록과 정산 마감 시점으로 계산합니다</span>
+    </div>);
+  if(err) return <div style={box} data-settle-suggest>{title} <span style={{color:'var(--sub)'}}>· 못 만들었습니다 — {err}</span>
+    {' '}<a onClick={load} style={{color:'var(--accent)',cursor:'pointer',fontWeight:600}}>다시</a></div>;
+  if(!info || closing===undefined) return null;
+  const s = csSettleSuggestCalc(info, closing, flip, csQty);
+  const numOf = (v)=> Number(String(v).replace(/,/g,''));
+  const differs = (v,x)=> !blank(v) && x!=null && numOf(v)!==x;
+  const same    = (v,x)=> !blank(v) && x!=null && numOf(v)===x;
+  const won = (v)=> (v>0?'+':'')+Number(v).toLocaleString();
+  // 알약(종류·판정)
+  const pill = (ink, text, attr)=>(
+    <span {...attr} style={{display:'inline-flex',alignItems:'center',lineHeight:1,padding:'4px 9px',borderRadius:999,
+      fontSize:11.5,fontWeight:700,color:ink,background:'color-mix(in srgb, '+ink+' 14%, transparent)',
+      border:'1px solid color-mix(in srgb, '+ink+' 35%, transparent)'}}>{text}</span>);
+  if(s.person){
+    return (
+      <div style={box} data-settle-suggest>
+        <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',marginBottom:6}}>
+          {title}{pill('var(--warn-ink)','✍ 직접 입력')}</div>
+        <div style={{color:'var(--sub)'}}>{s.reason}</div>
+        {clearBtn && <div style={{marginTop:8}}>{clearBtn}</div>}
+      </div>);
+  }
+  const verdictInk = s.settled ? 'var(--ok-ink)' : 'var(--sub)';
+  // 금액 칸 하나 = 단추(제니 12-02) — 누르면 그 칸에 제안 값 · 이미 같은 값이면 그 칸만 지운다.
+  //   칸에 다른 값(사람이 넣은 것)이 있으면 한 번 묻고 바꾼다.
+  const tile = (label, v, how, cur, attr, put)=>{
+    const on = same(cur, v), diff = differs(cur, v), can = v!=null;
+    const click = ()=>{
+      if(!can) return;
+      if(on){ put(''); return; }
+      if(diff && !window.confirm(label+' 칸의 지금 값 '+numOf(cur).toLocaleString()+' 을 제안 값 '+won(v)+' 으로 바꿀까요?')) return;
+      put(String(v));
+    };
+    return (
+    <button type="button" onClick={click} disabled={!can} data-sg-tile={on?'on':'off'}
+      title={!can ? '직접 넣어 주세요' : on ? '다시 누르면 이 칸만 지웁니다' : '누르면 '+label+' 칸에 넣습니다'}
+      style={{flex:'1 1 180px',minWidth:0,textAlign:'left',fontFamily:'inherit',color:'var(--text)',
+        border:on?'2px solid var(--primary)':'1px solid var(--border)',borderRadius:7,
+        padding:on?'7px 9px':'8px 10px',cursor:can?'pointer':'default',
+        background:on?'color-mix(in srgb, var(--primary) 10%, var(--bg))':'var(--bg)'}}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:6}}>
+        <span style={{fontSize:11,color:'var(--sub)',fontWeight:600}}>{label}</span>
+        {can && <span style={{fontSize:10.5,fontWeight:700,whiteSpace:'nowrap',
+          color:on?'var(--primary)':'var(--sub)'}}>{on ? '✓ 반영됨' : '눌러서 반영'}</span>}
+      </div>
+      <div {...attr} style={{fontSize:18,fontWeight:800,lineHeight:1.3,margin:'2px 0 3px',fontVariantNumeric:'tabular-nums',
+        color: v==null ? 'var(--warn-ink)' : v<0 ? 'var(--red-ink)' : v>0 ? 'var(--ok-ink)' : 'var(--text)'}}>
+        {v==null ? '직접 입력' : won(v)}</div>
+      {(Array.isArray(how) ? how : [how]).map((h,i)=>
+        <div key={i} style={{fontSize:11,color:'var(--sub)',lineHeight:1.5,whiteSpace:'pre-wrap',fontVariantNumeric:'tabular-nums'}}>{h}</div>)}
+      {diff && <div style={{fontSize:11,color:'var(--warn-ink)',fontWeight:700,marginTop:3}}>
+        ⚠ 지금 칸 값 {numOf(cur).toLocaleString()} — 누르면 제안 값으로 바꿉니다</div>}
+    </button>);
+  };
+  return (
+    <div style={box} data-settle-suggest>
+      {/* 머리 — 무엇(종류)이 어떻게(판정) */}
+      <div style={{display:'flex',alignItems:'center',gap:7,flexWrap:'wrap',marginBottom:8}}>
+        {title}
+        {pill('var(--text)', s.kindKo)}
+        {pill(verdictInk, s.settled ? '✔ 정산됨' : '✕ 정산 안 됨', {'data-sg-verdict':s.settled?'1':'0'})}
+        {s.flipped && <span style={{fontSize:11,color:'var(--warn-ink)',fontWeight:700}}>← 사람이 바꿈</span>}
+      </div>
+      {/* 근거 — 두 시각을 나란히 */}
+      <div style={{fontSize:11.5,marginBottom:8}}>
+        {s.basis && (
+          <div style={{display:'grid',gridTemplateColumns:'auto auto 1fr',columnGap:10,rowGap:1,alignItems:'baseline',marginBottom:3}}>
+            <span style={{color:'var(--sub)'}}>{s.basis.what}</span>
+            <b style={{fontVariantNumeric:'tabular-nums'}}>{s.basis.at}</b>
+            <span style={{gridRow:'span 2',alignSelf:'center',color:'var(--sub)',fontWeight:700,fontSize:11}}>
+              {s.settled!==s.flipped ? '→ 마감 뒤' : '→ 마감 전'}</span>
+            <span style={{color:'var(--sub)'}}>{s.basis.close}</span>
+            <b style={{fontVariantNumeric:'tabular-nums'}}>{s.basis.closeAt}</b>
+          </div>)}
+        <div style={{color:'var(--sub)'}}>{s.reason}</div>
+      </div>
+      {/* 금액 */}
+      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+        {tile('정산 상품금액', s.fee, s.feeHow, fee, {'data-sg-fee':''}, (x)=>onFill(x, null))}
+        {tile('정산 배송료', s.ship, s.shipHow, ship, {'data-sg-ship':''}, (x)=>onFill(null, x))}
+      </div>
+      {/* 단추 */}
+      {/* [제안대로 채우기] 는 뺐다(제니 12-02) — 금액 칸을 눌러 넣는다 · 바꾸기·지우기는 한 줄 */}
+      <div style={{display:'flex',gap:6,marginTop:9,flexWrap:'nowrap',alignItems:'center'}}>
+        <button data-sg-flip onClick={()=>setFlip(x=>!x)} style={sbtn(false)}>
+          {s.settled ? '«정산 안 됨» 으로 바꾸기' : '«정산됨» 으로 바꾸기'}</button>
+        {/* 잘못 채웠을 때 되돌리는 길(제니 12-02) — 두 칸을 비운다 · 저장 전이라 [저장] 을 눌러야 반영 */}
+        {clearBtn}
+      </div>
+      <div style={{fontSize:10.5,color:'var(--sub)',marginTop:7,lineHeight:1.5}}>
+        ⓘ 카페24는 철회된 신청(예: 교환 신청 → 철회 → 반품)을 남기지 않습니다. 마감 전에 다른 신청이 있었다면 [바꾸기]를 눌러 주세요.</div>
+    </div>
+  );
+}
+
+// ③ 정산 마감 시점 — 정산월마다 한 줄(시·분·초 · KST). 티켓 정산 제안이 이 값으로 «정산됨» 을 가른다.
+function CsSettleClosings(){
+  const [rows,setRows] = useState(null);
+  const [month,setMonth] = useState('');
+  const [at,setAt] = useState('');            // 'YYYY-MM-DDTHH:mm:ss' (KST)
+  const [busy,setBusy] = useState(false);
+  const load = async ()=>{
+    const {data,error} = await sb.from('settle_closings').select('month,closed_at,updated_by,updated_at').order('month',{ascending:false});
+    if(sbFail('정산 마감 시점 읽기', error)) { setRows([]); return; }
+    setRows(data||[]);
+  };
+  useEffect(()=>{ load();
+    // 기본 = 지난달 정산월(오늘 KST 기준)
+    const k = kstDay(new Date().toISOString()); const y = +k.slice(0,4), mo = +k.slice(5,7);
+    const py = mo===1 ? y-1 : y, pm = mo===1 ? 12 : mo-1;
+    setMonth(py+'-'+String(pm).padStart(2,'0'));
+  },[]);
+  const kstSec = (v)=>{ const s = kstIso(v); return s ? s.slice(0,19).replace('T',' ') : ''; };
+  const save = async ()=>{
+    if(!/^\d{4}-\d{2}$/.test(month)){ toast('정산월을 골라 주세요.','warn'); return; }
+    if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(at)){ toast('마감 시점(날짜·시각)을 넣어 주세요.','warn'); return; }
+    const sec = at.length===16 ? at+':00' : at;
+    const iso = sec+'+09:00';
+    // 마감은 «지나간 시점» 만 넣는다(제니 12-02 — 마감이 끝나야 정확한 시점을 안다).
+    if(new Date(iso).getTime() > Date.now()){ toast('마감 시점이 아직 오지 않았습니다 — 마감이 끝난 뒤에 넣어 주세요.','warn'); return; }
+    const had = (rows||[]).find(r=>r.month===month);
+    if(!window.confirm(month+' 정산 마감 시점을 '+sec.replace('T',' ')+' (한국 시간)으로 '+(had?'바꿉니다.\n지금 값: '+kstSec(had.closed_at):'등록합니다.'))) return;
+    setBusy(true);
+    const {error} = await sb.rpc('settle_closing_set',{p_month:month, p_closed_at:iso});
+    setBusy(false);
+    if(sbFail('정산 마감 시점 저장', error, {write:true})) return;
+    toast(month+' 정산 마감 시점을 저장했습니다.','ok'); setAt(''); load();
+  };
+  const del = async (m)=>{
+    if(!window.confirm(m+' 정산 마감 시점을 지웁니다.\n지우면 그 달 주문은 «정산 안 됨» 으로 제안됩니다.')) return;
+    const {error} = await sb.rpc('settle_closing_delete',{p_month:m});
+    if(sbFail('정산 마감 시점 지우기', error, {write:true})) return;
+    toast(m+' 정산 마감 시점을 지웠습니다.','ok'); load();
+  };
+  const inp = {padding:'5px 8px',fontSize:12,fontFamily:'inherit',background:'var(--bg)',border:'1px solid var(--border)',
+    color:'var(--text)',borderRadius:6};
+  return (
+    <div data-settle-closings>
+      <div style={{fontSize:11.5,color:'var(--sub)',lineHeight:1.65,marginBottom:8}}>
+        정산월(예: 11월 = 11-01 00:00:00 ~ 11-30 23:59:59 주문)마다 정산 시스템에서 <b>마감한 시점</b>을 초까지 넣습니다.
+        <br/>티켓 정산 칸의 <b>💡 제안</b>이 이 시점에 주문이 어떤 상태였는지로 «정산됨 / 정산 안 됨» 을 가릅니다.
+        <br/>마감 때 취소·교환·반품의 신청·처리중·완료였으면 정산 안 됨, 그 밖(입금전~구매확정)은 정산됨입니다.
+      </div>
+      <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginBottom:10}}>
+        <span style={{fontSize:11.5,color:'var(--sub)'}}>정산월</span>
+        <input type="month" value={month} onChange={e=>setMonth(e.target.value)} style={inp} data-cl-month/>
+        <span style={{fontSize:11.5,color:'var(--sub)',marginLeft:6}}>마감 시점 (한국 시간)</span>
+        <input type="datetime-local" step="1" value={at} onChange={e=>setAt(e.target.value)} style={inp} data-cl-at/>
+        <button disabled={busy} onClick={save} data-cl-save
+          style={{padding:'6px 15px',borderRadius:7,fontSize:12,fontFamily:'inherit',fontWeight:600,border:'none',
+            background:'var(--primary)',color:'#fff',cursor:busy?'default':'pointer',opacity:busy?.5:1}}>
+          {busy?'저장 중…':'등록 · 바꾸기'}</button>
+      </div>
+      <div style={{border:'1px solid var(--border)',borderRadius:8,overflow:'hidden',background:'var(--card)'}}>
+        <table style={{width:'100%',borderCollapse:'collapse'}}>
+          <thead><tr>
+            <th style={csSetTh}>정산월</th><th style={csSetTh}>대상 주문</th><th style={csSetTh}>마감 시점 (한국 시간)</th>
+            <th style={csSetTh}>등록</th><th style={{...csSetTh,width:110}}></th>
+          </tr></thead>
+          <tbody>
+            {rows==null ? <tr><td colSpan={5} style={{...csSetTd,color:'var(--sub)'}}>읽는 중…</td></tr>
+              : rows.length===0 ? <tr><td colSpan={5} style={{...csSetTd,color:'var(--warn-ink)'}}>아직 없습니다 — 모든 주문이 «정산 안 됨» 으로 제안됩니다.</td></tr>
+              : rows.map(r=>{
+                const y = +r.month.slice(0,4), m = +r.month.slice(5,7), last = new Date(y, m, 0).getDate();
+                return (
+                  <tr key={r.month} style={{borderTop:'1px solid var(--border)'}}>
+                    <td style={{...csSetTd,fontWeight:700,whiteSpace:'nowrap'}}>{r.month}</td>
+                    <td style={{...csSetTd,color:'var(--sub)',whiteSpace:'nowrap'}}>{r.month}-01 00:00:00 ~ {r.month}-{last} 23:59:59</td>
+                    <td style={{...csSetTd,fontFamily:'monospace',fontWeight:700,color:'var(--red-ink)',whiteSpace:'nowrap'}}>{kstSec(r.closed_at)}</td>
+                    <td style={{...csSetTd,color:'var(--sub)',fontSize:11}}>{kstMin(r.updated_at)} · {csShortUser(r.updated_by)}</td>
+                    <td style={{...csSetTd,textAlign:'center',whiteSpace:'nowrap'}}>
+                      <a onClick={()=>{ setMonth(r.month); setAt(kstSec(r.closed_at).replace(' ','T')); }} style={{color:'var(--accent)',cursor:'pointer',fontSize:11.5}}>고치기</a>
+                      {' · '}<a onClick={()=>del(r.month)} style={{color:'var(--red-ink)',cursor:'pointer',fontSize:11.5}}>지우기</a></td>
+                  </tr>);
+              })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 function CsSettleFeeList({tick}){
   const [pageSize,setPageSizeS] = useState(()=>{
     try{ const v = parseInt(localStorage.getItem(CS_FEE_PAGE_KEY),10); return CS_FEE_PAGE_SIZES.indexOf(v)>=0 ? v : 50; }catch(_e){ return 50; } });
@@ -27515,19 +27835,37 @@ function CsSettleFeeList({tick}){
 //   ★ 메뉴는 메뉴 권한(csSettle · 기본 운영팀)으로 연다. ①②(단추 권한·수수료표 바꾸기)는 운영 기준을 바꾸는 일이라
 //     master 에게만 그린다(저장도 master 만 된다 — action_roles 쓰기 · RPC). ③ 목록은 메뉴를 보는 사람 모두.
 function CsSettlePage({currentUserEmail, role}){
+  // 운영팀만 탭 둘(정산 마감 시점은 운영팀만 바꾼다) · 그 밖은 수수료표 목록만.
+  const isMaster = role==='master';
+  const TABS = [{id:'fee', label:'정산 양식 · 수수료표'}, {id:'closing', label:'정산 마감 시점'}];
+  const [tab,setTab] = useState('fee');
   return (
     <div className="section">
       <div className="cs-page-head" style={{marginBottom:18,display:'flex',alignItems:'baseline',gap:12,flexWrap:'wrap'}}>
         <h1 style={{fontSize:20,fontWeight:700,margin:0,color:'var(--text)'}}>💰 정산 관리</h1>
         <span style={{fontSize:12,color:'var(--sub)'}}>
-          정산 시스템 수기 반영 양식 · 품목별 수수료표</span>
+          정산 시스템 수기 반영 양식 · 품목별 수수료표 · 정산 마감 시점</span>
       </div>
-      <CsSettleSettings currentUserEmail={currentUserEmail} isMaster={role==='master'}/>
+      {isMaster && <CsPageTabs tabs={TABS} value={tab} onChange={setTab}/>}
+      {(!isMaster || tab==='fee') && <CsSettleSettings currentUserEmail={currentUserEmail} isMaster={isMaster}/>}
+      {isMaster && tab==='closing' && <div style={{maxWidth:'max(680px, 62%)'}}><CsSettleClosings/></div>}
     </div>
   );
 }
 
-// ① 누가 [⬇ 정산 양식] 을 보나 ② 수수료표 붙여넣기 ③ 수수료표 목록
+// 정산 관리 소제목 번호 — ①②③ 글자는 작아서 안 보인다(제니 12-02) → 동그라미 안에 숫자.
+// ★ inline-flex + lineHeight:1 = 글꼴이 바뀌어도 숫자가 원 가운데에 있다.
+function CsStepHead({n, style, children}){
+  return (
+    <div style={{display:'flex',alignItems:'center',gap:8,fontSize:14,fontWeight:700,color:'var(--text)',...(style||{})}}>
+      {n!=null && <span data-step-no style={{display:'inline-flex',alignItems:'center',justifyContent:'center',flex:'0 0 auto',
+        width:24,height:24,borderRadius:'50%',background:'var(--primary)',color:'#fff',fontSize:13.5,fontWeight:800,lineHeight:1}}>{n}</span>}
+      <span>{children}</span>
+    </div>);
+}
+
+// 탭 «정산 양식 · 수수료표»: ① 누가 [⬇ 정산 양식] 을 보나 ② 수수료표 붙여넣기 ③ 수수료표 목록
+// 탭 «정산 마감 시점»: CsSettleClosings (12-02 제니 — 탭으로 나눔)
 function CsSettleSettings({currentUserEmail, isMaster=false}){
   const ID  = 'csTickets.settleExport';
   const def = CS_ACTION_DEFS.find(d=>d.id===ID) || {base:['master']};
@@ -27625,7 +27963,7 @@ function CsSettleSettings({currentUserEmail, isMaster=false}){
         <br/>★ 자체품목코드: 사입 flock03 · 매입/파트너재고 flock01 · 매입/자사재고 flock02 · 위탁은 비웁니다.
       </CsSetNote>
 
-      <div style={{fontSize:13,fontWeight:700,color:'var(--text)',margin:'4px 0 8px'}}>① [⬇ 정산 양식] 을 볼 권한</div>
+      <CsStepHead n={1} style={{margin:'4px 0 8px'}}>[⬇ 정산 양식] 을 볼 권한</CsStepHead>
       <div style={{border:'1px solid var(--border)',borderRadius:8,overflow:'hidden',background:'var(--card)'}}>
         <table style={{width:'100%',borderCollapse:'collapse'}}>
           <thead><tr>
@@ -27651,7 +27989,7 @@ function CsSettleSettings({currentUserEmail, isMaster=false}){
       </div>
       <CsSaveBar row={row} dirty={dirty} busy={busy} onSave={save} onReset={()=>setDraft(base)}/>
 
-      <div style={{fontSize:13,fontWeight:700,color:'var(--text)',margin:'26px 0 8px'}}>② 수수료표 (정산 시스템 «상품 품목별 수수료 관리» 사본)</div>
+      <CsStepHead n={2} style={{margin:'26px 0 8px'}}>수수료표 (정산 시스템 «상품 품목별 수수료 관리» 사본)</CsStepHead>
       <div style={{fontSize:12,color:'var(--text)',marginBottom:8,lineHeight:1.7}}>
         {meta==null ? '읽는 중…' : meta.count===0
           ? <span style={{color:'var(--warn-ink)',fontWeight:600}}>아직 비어 있습니다 — 수수료·자체품목코드가 모두 빈칸으로 나갑니다.</span>
@@ -27686,11 +28024,11 @@ function CsSettleSettings({currentUserEmail, isMaster=false}){
           style={btn(true, !parsed || !parsed.ok.length || busyFee)}>{busyFee?'저장 중…':'수수료표 바꾸기'}</button>
         {paste && <button onClick={()=>setPaste('')} style={btn(false,false)}>지우기</button>}
       </div>
+
       </div>
       )}
 
-      <div style={{fontSize:13,fontWeight:700,color:'var(--text)',margin:isMaster?'28px 0 8px':'0 0 8px'}}>
-        {isMaster ? '③ ' : ''}수수료표 목록</div>
+      <CsStepHead n={isMaster?3:null} style={{margin:isMaster?'28px 0 8px':'0 0 8px'}}>수수료표 목록</CsStepHead>
       <CsSettleFeeList tick={listTick}/>
     </div>
   );
@@ -32715,6 +33053,10 @@ function CsTicketPage({ticketId, currentUserEmail, role, canRefund, canDelete=fa
                     style={{...inp,fontFamily:'monospace',textAlign:'right'}}/>
                 </div>
               </div>
+              {/* 💡 카페24 + 정산 마감 시점으로 만든 제안(12-01) — 빈 칸만 채운다 */}
+              <CsSettleSuggest orderItemCode={t.order_item_code} csQty={edit.cs_qty ?? t.cs_qty} fee={edit.settle_fee} ship={edit.settle_shipping_fee}
+                onFill={(f,sh)=>{ if(f!=null) setE('settle_fee',f); if(sh!=null) setE('settle_shipping_fee',sh); }}
+                onClear={()=>{ setE('settle_fee',''); setE('settle_shipping_fee',''); }}/>
             </>
           ) : (
             <>
