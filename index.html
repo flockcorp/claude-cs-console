@@ -1,4 +1,12 @@
 <!DOCTYPE html>
+<!-- v20261203g_dup_confirm_box_detail_refresh -->
+<!-- (2026-12-03 g) 🎫 ①티켓 중복 알림을 모두 콘솔 안 확인 창(csConfirmBox)으로(제니 «중복 알림은 다 이 모양») — 등록 빨간 띠의 티켓 칩 · ③ «고른 품목에 이미 N건» 의 [티켓 이동] 두 곳(이력 적어 둔 것이 함께 안 옮겨진다는 확인 · 단추 «이동»). ②티켓 «상세» ③ 상품 CS 정보도 탭이 다시 앞으로 올 때 다시 읽는다(prodTRef · loadProdD) — f 판은 등록만이었다(제니 «등록·상세 둘 다 안 됨»). 시험 editflow.js: 실제로 [수정 바로하기] → 상품 관리 탭 → 원래 탭 클릭, 등록·상세 모두 새 값. SQL 없음. ★ dev 전용. -->
+<!-- v20261203f_confirm_box_prod_refresh -->
+<!-- (2026-12-03 f) 🎫 티켓 등록 ①[등록] 중복 확인을 브라우저 confirm → 콘솔 안 확인 창 csConfirmBox(글 길이만큼 키가 큼 · 86vh 넘을 때만 스크롤 · 맨 위 빨간 상자 · Enter=확인 Esc=취소) · 빨간 상자 문구 제니 확정 «🔴 이 화면을 연 뒤에 같은 품목 주문번호로 새 티켓이 N건 생겼습니다. / 중복 등록이 될 수 있으니 확인해주세요.» · «… 외 N건» 이 두 번 찍히던 것 고침. ②③ 상품 CS 정보를 등록 탭이 다시 앞으로 올 때(cs-tab-shown) 다시 읽는다 — [수정 바로하기]로 상품을 고치고 돌아오면 바로 반영(제니). 주문 없는 문의의 상품도 같음. SQL 없음. ★ dev 전용. -->
+<!-- v20261203e_new_ticket_cs_info_all -->
+<!-- (2026-12-03 e) 🎫 티켓 등록 ③ 상품 CS 정보 — 고른 품목의 상품을 «모두» 위아래로(제니: 01·02 함께 고르면 01 상품만 뜸 · 상품이 다르면 둘 다). 상품마다 한 덩어리 · 둘 이상이면 머리에 품목 번호 뱃지(-01 · -03 같은 상품은 한 덩어리) · 덩어리 사이 굵은 줄. 찾기는 상품코드 먼저(카페24 조회 값) · 코드 없을 때만 이름(한 건일 때만). 하나뿐이면 예전 모양. 찾기 칸은 덩어리마다 «찾은 줄 N개». 티켓 상세는 그대로(그 티켓 상품만). SQL 없음. ★ dev 전용. -->
+<!-- v20261203d_new_ticket_recheck_on_save -->
+<!-- (2026-12-03 d) 🎫 티켓 등록 [등록] 순간 «같은 품목 티켓» 을 한 번 더 조회(제니 «저장 직전 재조회»). 전에는 품목을 고를 때 한 번만 읽은 dups 로 확인해, 그 뒤 다른 창·다른 분이 같은 품목으로 먼저 저장한 티켓을 몰랐다(운영 #2151·#2152 1분 차이 중복). 이제 새로 생긴 티켓이 있으면 확인 창 맨 위에 «🔴 이 화면을 연 뒤에 … N건 생겼습니다» + 줄 끝 «← 방금 생김» · 이음(prev_ticket_id)도 그 새 티켓으로(사람이 본 적 없는 티켓) · 빨간 띠도 새 목록으로 다시 그림. 조회 실패면 예전처럼(등록 안 막음). SQL 없음. ★ dev 전용. -->
 <!-- v20261203c_ticket_supplier_by_code -->
 <!-- (2026-12-03 c) 🎫 티켓 등록 품목 공급사를 카페24 «공급사 코드» 로 정한다(제니): 카페24 주문 품목의 공급사 이름이 코드와 어긋나 «추가_프리미엄 방수 매트커버» 가 «자체공급» 으로 떠 올인홈 품목과 묶이지 않았다(코드 S0000DJE = 올인홈). suppliers.cafe24_supplier_code 로 이름을 찾고, 못 찾으면 카페24 이름 그대로. SQL 없음. -->
 <!-- v20261203b_new_ticket_item_dups -->
@@ -30242,6 +30250,55 @@ function CsRefundFetch({orderRef, current, onPick}){
 // ★★ 2026-11-26 — 한 메뉴를 여러 탭으로 연다(제니). 작성 중인 탭이 «둘 이상» 일 수 있어
 //   가드를 탭마다 따로 둔다(csLeaveGuards[탭 id]). 화면은 자기가 어느 탭에 있는지를
 //   CsTabCtx 로 안다 — 저장해 둔 탭을 한꺼번에 펼 때도 저마다 제 탭에 붙는다.
+// ── 콘솔 안 확인 창(12-03 제니) ─────────────────────────────────────────────
+//   브라우저 기본 confirm 은 «높이를 정할 수 없다» — 글이 길면 작은 창 안에 스크롤이 생긴다.
+//   → 글 길이만큼 키가 크는 창(화면 높이 86% 넘으면 그때만 스크롤). 돌려주는 값은 confirm 과 같다(true/false).
+//   alert = 맨 위 빨간 상자(없으면 안 그림) · text = 본문(줄바꿈 그대로).
+//   ★ body 에 붙인다 — 색 변수는 :root 에 있어 portal 로 끊기지 않는다.
+//   Enter = 확인 · Esc·바깥 누름 = 취소.
+function csConfirmBox({alert, text, ok='확인', cancel='취소'}){
+  return new Promise(resolve=>{
+    const wrap = document.createElement('div');
+    wrap.setAttribute('data-cs-confirm','1');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:6000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px';
+    const box = document.createElement('div');
+    box.style.cssText = 'width:min(560px,94vw);max-height:86vh;display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.35);font-family:inherit';
+    const body = document.createElement('div');
+    body.style.cssText = 'padding:20px 22px 8px;overflow-y:auto;min-height:0';
+    if(alert){
+      const a = document.createElement('div');
+      a.style.cssText = 'margin-bottom:14px;padding:11px 13px;border-radius:8px;border:1px solid var(--red);background:rgba(214,69,69,.12);color:var(--red-ink);font-size:13px;font-weight:700;line-height:1.6;white-space:pre-wrap;word-break:break-word';
+      a.textContent = alert;
+      body.appendChild(a);
+    }
+    const t = document.createElement('div');
+    t.style.cssText = 'font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word';
+    t.textContent = text||'';
+    body.appendChild(t);
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;padding:12px 22px 18px';
+    const mk = (label, primary)=>{
+      const b = document.createElement('button'); b.type='button'; b.textContent = label;
+      b.style.cssText = 'padding:8px 18px;border-radius:7px;font-size:12.5px;font-family:inherit;cursor:pointer;font-weight:600;'+
+        (primary ? 'background:var(--primary);color:#fff;border:1px solid var(--primary)' : 'background:transparent;color:var(--sub);border:1px solid var(--border-strong,var(--border))');
+      return b;
+    };
+    const bNo = mk(cancel,false), bOk = mk(ok,true);
+    bNo.setAttribute('data-cs-confirm-no','1'); bOk.setAttribute('data-cs-confirm-ok','1');
+    bar.appendChild(bNo); bar.appendChild(bOk);
+    box.appendChild(body); box.appendChild(bar); wrap.appendChild(box);
+    const done = (v)=>{ document.removeEventListener('keydown', onKey, true); wrap.remove(); resolve(v); };
+    const onKey = (e)=>{
+      if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); done(false); }
+      else if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); done(true); }
+    };
+    bNo.onclick = ()=>done(false); bOk.onclick = ()=>done(true);
+    wrap.addEventListener('mousedown', e=>{ if(e.target===wrap) done(false); });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(wrap);
+    try{ bOk.focus(); }catch(_e){}
+  });
+}
 const CsTabCtx = React.createContext(null);
 const csLeaveGuards = {};
 let csCurTab = null;          // App 이 그릴 때마다 적는 «앞에 있는 탭»
@@ -30603,7 +30660,7 @@ function CsNewTicketPage({currentUserEmail, role, onDone, onCancel, goTicket, on
   // ③ 오른쪽 칸 — 고른 품목이 바뀔 때마다 다시 채운다.
   const loadSide = async (list)=>{
     setDups(null); setByPhone(null); setCsInfo(null);
-    if(!list.length){ setDups([]); setByPhone([]); setCsInfo(null); return; }
+    if(!list.length){ prodSrcRef.current = null; setDups([]); setByPhone([]); setCsInfo(null); return; }
     const codes = list.map(i=>i.code);
     const {data:d1} = await sb.from('cs_tickets')
       .select('id,stage,cs_type,direction,created_at,order_item_code')
@@ -30654,14 +30711,67 @@ function CsNewTicketPage({currentUserEmail, role, onDone, onCancel, goTicket, on
     //   이름으로 찾되 **딱 한 건일 때만** 쓴다 — 여럿이면 어느 상품인지 알 수 없다.
     //   품목을 여럿 고르면 첫 품목의 것을 보여 준다(상품마다 CS 정보가 다르기 때문에
     //   여러 개를 겹쳐 보여 주면 어느 상품 이야기인지 흐려진다).
-    if(list[0].product_name){
-      const {data:d3} = await sb.from('products')
-        .select('product_code,product_name,cs_info,memo,return_fee,return_fee_type,return_fee_text')
-        .eq('product_name', list[0].product_name).limit(3);
-      setCsInfo((d3||[]).length===1 ? d3[0] : {ambiguous:(d3||[]).length});
-    } else setCsInfo({ambiguous:0});
+    // ★★ 12-03 제니 — 「01·02 를 함께 고르면 ③ 에 01 상품만 뜬다. 상품이 다르면 둘 다 떠야 한다」.
+    //   위 «첫 품목만» 은 겹쳐 보이면 헷갈린다는 이유였는데, 묶음 등록에선 둘째 상품 정보를 못 보고 지나간다.
+    //   → **상품마다 한 덩어리**로 위아래 모두(머리에 품목 번호 -01·-02). 같은 상품이면 한 덩어리(-01·-03).
+    //   → 찾기는 상품«코드»가 먼저(카페24 조회가 준다) · 코드가 없을 때만 예전처럼 이름(딱 한 건일 때만).
+    prodSrcRef.current = {kind:'order', list};
+    await loadProdInfo(list);
     return foundDups;
   };
+  // ③ 상품 CS 정보만 다시 읽는 길 — loadSide 와 «탭으로 돌아왔을 때»(아래 cs-tab-shown) 가 함께 쓴다.
+  //   ★ 12-03 제니 — 「[수정 바로하기] 로 상품을 고치고 돌아오면 ③ 에 바로 반영이 안 된다」.
+  //     등록 탭은 다른 탭에 가 있어도 화면을 버리지 않아(탭 규칙) 처음 읽은 값을 들고 있었다.
+  //   prodSrcRef = 마지막에 ③ 을 채운 근거({kind:'order', list} | {kind:'prod', code}) — 이벤트 처리기는
+  //   처음 그림의 값만 보므로(빈 deps) 상태가 아니라 ref 로 둔다.
+  const prodSrcRef = useRef(null);
+  const loadProdInfo = async (list)=>{
+    const sfx = c=>{ const m = String(c||'').match(/-(\d+)$/); return m ? '-'+m[1] : String(c||''); };
+    const groups = [];
+    list.forEach(it=>{
+      const key = it.product_code ? 'c:'+it.product_code : (it.product_name ? 'n:'+it.product_name : '');
+      if(!key) return;
+      const g = groups.find(x=>x.key===key);
+      if(g) g.items.push(sfx(it.code)); else groups.push({key, code:it.product_code||'', name:it.product_name||'', items:[sfx(it.code)]});
+    });
+    if(!groups.length){ setCsInfo({ambiguous:0}); return; }
+    const COLS = 'product_code,product_name,cs_info,memo,return_fee,return_fee_type,return_fee_text';
+    const codes3 = groups.filter(g=>g.code).map(g=>g.code);
+    const {data:byCode} = codes3.length
+      ? await sb.from('products').select(COLS).in('product_code', codes3) : {data:[]};
+    const out = [];
+    for(const g of groups){
+      let p = g.code ? (byCode||[]).find(x=>x.product_code===g.code) : null;
+      let amb;
+      if(!p && g.name){
+        const {data:d3} = await sb.from('products').select(COLS).eq('product_name', g.name).limit(3);
+        if((d3||[]).length===1) p = d3[0]; else amb = (d3||[]).length;
+      }
+      out.push({items:g.items, name:g.name, code:g.code, p:p||null, ambiguous: p ? undefined : (amb||0)});
+    }
+    // 그사이 품목을 바꿨으면(다른 loadSide 가 뒤에 시작) 늦게 온 옛 결과로 덮지 않는다.
+    if(prodSrcRef.current && prodSrcRef.current.list!==list) return;
+    setCsInfo({list: out});
+  };
+  const myTab = React.useContext(CsTabCtx);
+  useEffect(()=>{
+    const onShown = async (e)=>{
+      if(myTab && (e && e.detail)!==myTab) return;
+      const src = prodSrcRef.current;
+      if(!src) return;
+      try{
+        if(src.kind==='order' && src.list && src.list.length) await loadProdInfo(src.list);
+        else if(src.kind==='prod' && src.code){
+          const {data:d3} = await sb.from('products')
+            .select('product_code,product_name,cs_info,memo,return_fee,return_fee_type,return_fee_text')
+            .eq('product_code', src.code).limit(1);
+          if(prodSrcRef.current===src && d3 && d3[0]) setCsInfo(d3[0]);
+        }
+      }catch(_e){}   // 조용히 — 못 읽으면 보던 값 그대로
+    };
+    window.addEventListener('cs-tab-shown', onShown);
+    return ()=>window.removeEventListener('cs-tab-shown', onShown);
+  },[]);
 
   // ★★ 주문번호만 넣으면 품목을 «훑어» 목록을 만든다. 지금 엣지 함수는 품목 목록을
   //   안 준다 — 품목별 주문번호를 주면 그 품목만 돌려줄 뿐이다. 그래서 -01 부터 물어본다.
@@ -30671,7 +30781,7 @@ function CsNewTicketPage({currentUserEmail, role, onDone, onCancel, goTicket, on
     const v = raw.trim();
     if(!v){ setMsg({t:'err',m:'주문번호를 먼저 넣어 주세요.'}); return; }
     setBusy(true); setMsg(null); setItems([]); setSel([]); setItemF({});
-    setDups(null); setByPhone(null); setCsInfo(null);
+    prodSrcRef.current = null; setDups(null); setByPhone(null); setCsInfo(null);
     let found = [];
     if(isItemCode(v)){
       const one = await fetchOne(v);
@@ -30821,15 +30931,54 @@ function CsNewTicketPage({currentUserEmail, role, onDone, onCancel, goTicket, on
     if(missing.length) return;
     // ★ 고른 품목으로 만든 티켓이 있으면 한 번 더 묻는다(제니 12-02 · 12-03 «주문번호» → «품목별 주문번호» 기준).
     //   dups = loadSide 가 고른 품목(order_item_code)으로 찾은 것.
-    const ordDups = dups;
+    // ★★ 12-03 «저장 직전 다시 조회»(제니) — dups 는 «품목을 고른 순간» 의 것이라, 그 뒤 다른 창·다른 사람이
+    //   같은 품목으로 먼저 저장한 티켓을 모른다(운영 #2151·#2152 가 1분 차이로 둘 생겼다).
+    //   → [등록] 순간 한 번 더 묻고, 그 사이 새로 생긴 티켓은 확인 창 맨 위에 «방금 생긴» 으로 적는다.
+    //   → 이음(prev_ticket_id)도 그 새 티켓으로 — 사람이 본 적 없는 티켓이라 «사람이 고른 것» 을 덮는 일이 아니다.
+    //   조회가 실패하면 예전처럼 dups 로 간다(등록을 막지 않는다).
+    let ordDups = dups;
+    let prevMap = prevByCode;
+    let fresh = [];
+    if(!noOrder && chosen.length){
+      try{
+        const {data:dz, error:ez} = await sb.from('cs_tickets')
+          .select('id,stage,cs_type,direction,created_at,order_item_code')
+          .in('order_item_code', chosen.map(i=>i.code)).order('id',{ascending:false});
+        if(!ez && dz){
+          const seen = new Set((dups||[]).map(d=>d.id));
+          fresh = dz.filter(d=>!seen.has(d.id));
+          ordDups = dz;
+          if(fresh.length){
+            prevMap = {...prevByCode};
+            const done = {};
+            fresh.forEach(d=>{   // id 내림차순 → 품목마다 처음 만나는 것이 가장 최근
+              if(!d.order_item_code || done[d.order_item_code]) return;
+              done[d.order_item_code] = 1; prevMap[d.order_item_code] = d.id;
+            });
+            setDups(dz); setPrevByCode(prevMap);
+          }
+        }
+      }catch(_e){}
+    }
     if(!noOrder && ordDups && ordDups.length){
-      const lines = ordDups.slice(0,5).map(d=>'  #'+d.id+' · …'+String(d.order_item_code||'').slice(-3)+
-        ' · '+[d.cs_type,d.direction].filter(Boolean).join(' ')+' · '+((CS_STAGE_LABEL[d.stage]||{}).label||d.stage||'')+' · '+csDate(d.created_at));
-      const chain = chosen.map(i=>prevByCode[i.code] ? '…'+i.code.slice(-3)+' → #'+prevByCode[i.code]+' 에 이어서' : null).filter(Boolean);
-      if(!window.confirm('⚠ 고른 품목으로 이미 만든 티켓이 '+ordDups.length+'건 있습니다.\n\n'+lines.join('\n')+
-        (ordDups.length>5 ? '\n  … 외 '+(ordDups.length-5)+'건' : '')+
-        (chain.length ? '\n\n이번 티켓은 '+chain.join(', ')+' 만들어집니다.' : '')+
-        '\n\n그래도 새 티켓을 이어서 등록할까요?\n(이력만 더할 일이면 [취소] 후 위 띠에서 그 티켓을 여세요)')) return;
+      const freshIds = new Set(fresh.map(d=>d.id));
+      const lineOf = d=>'  #'+d.id+' · …'+String(d.order_item_code||'').slice(-3)+
+        ' · '+[d.cs_type,d.direction].filter(Boolean).join(' ')+' · '+((CS_STAGE_LABEL[d.stage]||{}).label||d.stage||'')+' · '+csDate(d.created_at);
+      const lines = fresh.slice(0,5).map(d=>lineOf(d)+'  ← 방금 생김')
+        .concat(ordDups.filter(d=>!freshIds.has(d.id)).slice(0, Math.max(0, 5-Math.min(fresh.length,5))).map(lineOf));
+      const shown = Math.min(fresh.length,5) + Math.min(ordDups.length-fresh.length, Math.max(0, 5-Math.min(fresh.length,5)));
+      const chain = chosen.map(i=>prevMap[i.code] ? '…'+i.code.slice(-3)+' → #'+prevMap[i.code]+' 에 이어서' : null).filter(Boolean);
+      // ★ 브라우저 confirm → 콘솔 안 확인 창(csConfirmBox) — 글 길이만큼 키가 큰다(12-03 제니 «스크롤 없이»).
+      const okGo = await csConfirmBox({
+        alert: fresh.length
+          ? '🔴 이 화면을 연 뒤에 같은 품목 주문번호로 새 티켓이 '+fresh.length+'건 생겼습니다.\n\n중복 등록이 될 수 있으니 확인해주세요.'
+          : null,
+        text: '⚠ 고른 품목으로 이미 만든 티켓이 '+ordDups.length+'건 있습니다.\n\n'+lines.join('\n')+
+          (ordDups.length>shown ? '\n  … 외 '+(ordDups.length-shown)+'건' : '')+
+          (chain.length ? '\n\n이번 티켓은 '+chain.join(', ')+' 만들어집니다.' : '')+
+          '\n\n그래도 새 티켓을 이어서 등록할까요?\n(이력만 더할 일이면 [취소] 후 위 띠에서 그 티켓을 여세요)',
+      });
+      if(!okGo) return;
     }
     const st = stageOverride || newStage;
     setBusy(true);
@@ -30877,7 +31026,9 @@ function CsNewTicketPage({currentUserEmail, role, onDone, onCancel, goTicket, on
         //   상품 정보를 뒤져 «딱 한 건일 때만» 썼다 — 이름은 동기화가 매일 바꾸는 값이라
         //   원래 코드 기준이어야 했다. 못 받으면 예전 길로 물러선다.
         product_code: it.product_code
-          || ((csInfo && csInfo.product_code && chosen.length===1) ? csInfo.product_code : null),
+          || ((csInfo && chosen.length===1 && (csInfo.product_code
+                || (csInfo.list && csInfo.list.length===1 && csInfo.list[0].p && csInfo.list[0].p.product_code)))
+              ? (csInfo.product_code || csInfo.list[0].p.product_code) : null),
         supplier_name: it.supplier_name || null,
         orderer_name: it.customer_name || null, orderer_phone: it.customer_phone || null,
         // ★ 수령인·배송지는 «그 품목» 의 것이다(g). 주문 단위로 하나만 두면
@@ -30905,7 +31056,7 @@ function CsNewTicketPage({currentUserEmail, role, onDone, onCancel, goTicket, on
         stage: st, recheck_at: recheck, group_key: gkey,
         // ★★ 앞 티켓은 **품목마다** 다르다(2026-09-16) — -01 의 1차와 -02 의 1차가
         //   서로 다른 티켓일 수 있다. 하나로 들고 있으면 그중 하나가 틀린 이음이 된다.
-        prev_ticket_id: prevByCode[it.code] || null,
+        prev_ticket_id: prevMap[it.code] || null,
         // ★★ 담당자는 고른 사람이고, «만든 사람»(created_by)은 언제나 로그인 계정이다.
         //   둘을 같은 값으로 두면 «누가 배정했나» 가 사라진다 — 배정은 관리자가 하고
         //   일은 다른 사람이 하는 것이 이 기능의 뜻이다.
@@ -30942,7 +31093,7 @@ function CsNewTicketPage({currentUserEmail, role, onDone, onCancel, goTicket, on
     //     「접수」 한 줄만 남긴다(사건이 시작된 시각이 이력에 있어야 한다).
     // ★★ 이어받았으면 **이력에도 남긴다** — 칸에만 있으면 «왜 이어졌는지» 가 이력을
     //   세로로 읽을 때 안 보인다. 사람이 적은 줄보다 «앞» 에 오게 맨 앞에 넣는다.
-    const prevIds = Array.from(new Set(sortedChosen.map(i=>prevByCode[i.code]).filter(Boolean)));
+    const prevIds = Array.from(new Set(sortedChosen.map(i=>prevMap[i.code]).filter(Boolean)));
     const linkEv = prevIds.length
       ? [{side:'시스템', text:'티켓 '+prevIds.map(x=>'#'+x).join(' · ')+' 에서 이어진 건입니다.'}] : [];
     const evs = linkEv.concat(notes.length ? notes : [{side:'고객', text:'접수'}]).map(n=>({
@@ -31161,8 +31312,8 @@ function CsNewTicketPage({currentUserEmail, role, onDone, onCancel, goTicket, on
               ⚠ 고른 품목으로 이미 만든 티켓이 {ordDups.length}건 있습니다</div>
             <div style={{display:'flex',gap:6,flexWrap:'wrap',flex:'1 1 300px',alignItems:'center'}}>
               {ordDups.slice(0,6).map(d=>(
-                <a key={d.id} onClick={()=>{
-                    if(notes.length && !window.confirm('여기 적어 둔 이력 '+notes.length+'줄은 함께 옮겨지지 않습니다. 티켓 #'+d.id+' 로 이동할까요?')) return;
+                <a key={d.id} onClick={async ()=>{
+                    if(notes.length && !(await csConfirmBox({text:'여기 적어 둔 이력 '+notes.length+'줄은 함께 옮겨지지 않습니다.\n\n티켓 #'+d.id+' 로 이동할까요?', ok:'이동'}))) return;
                     goTicket(d.id);
                   }}
                   title={'티켓 #'+d.id+' 열기'}
@@ -31257,7 +31408,7 @@ function CsNewTicketPage({currentUserEmail, role, onDone, onCancel, goTicket, on
                   <span style={{fontFamily:'monospace',color:'var(--accent)'}}>{noProd.product_code||'—'}</span>
                   <span style={{flex:1,minWidth:0,wordBreak:'break-word'}}>{noProd.product_name||'—'}</span>
                   <span style={{color:'var(--sub)'}}>{noProd.supplier_name||''}</span>
-                  <button type="button" onClick={()=>{ setNoProd(null); setCsInfo(null); }}
+                  <button type="button" onClick={()=>{ prodSrcRef.current = null; setNoProd(null); setCsInfo(null); }}
                     title="다른 상품 고르기"
                     style={{border:'none',background:'transparent',color:'var(--sub)',
                       cursor:'pointer',fontSize:13,padding:'0 2px'}}>×</button>
@@ -31271,6 +31422,7 @@ function CsNewTicketPage({currentUserEmail, role, onDone, onCancel, goTicket, on
                     {npRes.map(p=>(
                       <div key={p.product_code} onClick={async ()=>{
                           setNoProd(p); setNpq(''); setNpRes([]);
+                          prodSrcRef.current = {kind:'prod', code:p.product_code};
                           const {data:d3} = await sb.from('products')
                             .select('product_code,product_name,cs_info,memo,return_fee,return_fee_type,return_fee_text')
                             .eq('product_code', p.product_code).limit(1);
@@ -31936,8 +32088,8 @@ function CsNewTicketPage({currentUserEmail, role, onDone, onCancel, goTicket, on
                       color:on?'var(--on-accent)':'var(--accent)',whiteSpace:'nowrap'}}>
                     <CsDupBtnLabel>{on ? '✓ 이어받는 중' : '이어받기'}</CsDupBtnLabel></button>
                   ); })()}
-                  <button onClick={()=>{
-                      if(notes.length && !window.confirm('여기 적어 둔 이력 '+notes.length+'줄은 함께 옮겨지지 않습니다. 티켓 #'+d.id+' 로 이동할까요?')) return;
+                  <button onClick={async ()=>{
+                      if(notes.length && !(await csConfirmBox({text:'여기 적어 둔 이력 '+notes.length+'줄은 함께 옮겨지지 않습니다.\n\n티켓 #'+d.id+' 로 이동할까요?', ok:'이동'}))) return;
                       goTicket(d.id);
                     }}
                     style={{padding:'3px 9px',borderRadius:5,fontSize:10,fontFamily:'inherit',
@@ -31989,6 +32141,34 @@ function CsNewTicketPage({currentUserEmail, role, onDone, onCancel, goTicket, on
             </div>
           ) : csInfo===null ? (
             <div style={{fontSize:11,color:'var(--sub)'}}>찾는 중…</div>
+          ) : csInfo.list ? (
+            // ★ 상품마다 한 덩어리 — 둘 이상이면 머리에 품목 번호 · 덩어리 사이 굵은 줄(12-03 제니 «위아래로 모두»).
+            //   하나뿐이면 예전 모양 그대로(머리 줄 없음).
+            <div data-cs-prod-list={csInfo.list.length}>
+              {csInfo.list.map((g,gi)=>{
+                const many = csInfo.list.length>1;
+                return (
+                  <div key={g.code||g.name||gi} data-cs-prod={g.items.join('·')}
+                    style={many && gi>0 ? {marginTop:14,paddingTop:12,borderTop:'2px solid var(--sub)'} : undefined}>
+                    {many && (
+                      <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:7}}>
+                        <span style={{display:'inline-flex',alignItems:'center',lineHeight:1,padding:'3px 7px',
+                          borderRadius:5,fontSize:10.5,fontWeight:700,fontFamily:MONO,
+                          background:'var(--primary)',color:'#fff'}}>{g.items.join(' · ')}</span>
+                        <span style={{fontSize:10.5,color:'var(--sub)'}}>품목 상품 {gi+1}/{csInfo.list.length}</span>
+                      </div>
+                    )}
+                    {g.p ? prodBlock(g.p) : (
+                      <div style={{fontSize:11,color:'var(--sub)',lineHeight:1.75}}>
+                        <div style={{fontSize:12,color:'var(--text)',marginBottom:4,wordBreak:'break-word'}}>{g.name||'—'}</div>
+                        {g.ambiguous>1 ? '같은 이름의 상품이 '+g.ambiguous+'건이라 어느 것인지 정할 수 없습니다.'
+                          : '이 상품의 CS 정보가 없습니다.'}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           ) : csInfo.ambiguous!==undefined ? (
             <div style={{fontSize:11,color:'var(--sub)',lineHeight:1.75}}>
               {csInfo.ambiguous===0 ? '이 상품의 CS 정보가 없습니다.'
@@ -32202,19 +32382,38 @@ function CsTicketPage({ticketId, currentUserEmail, role, canRefund, canDelete=fa
       // ★ 여기서 자르지 않는다 — 자르는 일은 그리는 자리에서(위 주석 참고).
       setByPhone(d2||[]);
     } else setByPhone([]);
+    prodTRef.current = data;
+    await loadProdD(data);
+  };
+  // ③ 상품 CS 정보만 다시 읽는 길 — load 와 «탭으로 돌아왔을 때» 가 함께 쓴다(12-03 제니 —
+  //   [수정 바로하기]로 상품을 고치고 이 탭으로 돌아오면 바로 반영). 등록 화면(CsNewTicketPage)과 같은 규칙.
+  const prodTRef = useRef(null);
+  const loadProdD = async (data)=>{
     if(data.product_code){
       const {data:d3} = await sb.from('products')
         .select('product_code,cs_info,memo,return_fee,return_fee_type,return_fee_text').eq('product_code', data.product_code).maybeSingle();
+      if(prodTRef.current!==data) return;
       setCsInfo(d3||{none:true});
     } else if(data.product_name){
       // ★ 코드가 없는 티켓(이관분·창구가 코드를 안 주던 때 만든 것)은 이름으로 찾되
       //   딱 한 건일 때만 쓴다. 이름으로 이으면 언젠가 조용히 틀린다.
       const {data:d4} = await sb.from('products')
         .select('product_code,cs_info,memo,return_fee,return_fee_type,return_fee_text').eq('product_name', data.product_name).limit(3);
+      if(prodTRef.current!==data) return;
       setCsInfo((d4||[]).length===1 ? d4[0] : {ambiguous:(d4||[]).length});
     } else setCsInfo({none:true});
   };
   useEffect(()=>{ setT(null); setEvents(null); load(); },[ticketId]);
+  const myTabD = React.useContext(CsTabCtx);
+  useEffect(()=>{
+    const onShown = (e)=>{
+      if(myTabD && (e && e.detail)!==myTabD) return;
+      const d = prodTRef.current;
+      if(d) loadProdD(d).catch(()=>{});   // 조용히 — 못 읽으면 보던 값 그대로
+    };
+    window.addEventListener('cs-tab-shown', onShown);
+    return ()=>window.removeEventListener('cs-tab-shown', onShown);
+  },[]);
 
   // 빈 칸은 «아직 안 넣음»(null)이다 — 0원과 다른 말이다. 마이너스는 그대로 둔다.
   const money = (v)=>{ const x=String(v||'').replace(/[^0-9-]/g,''); return x===''?null:(parseInt(x,10)||0); };
