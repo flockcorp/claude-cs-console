@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v20261211r_release_menu_notice -->
 <!-- v20261211j_stats_median_first -->
 <!-- v20261211h_stats_xlsx_release -->
 <!-- v20261211c_notices_release -->
@@ -1235,7 +1236,7 @@
     /* CS 통계 — 누르면 좁혀지는 줄·칸 (2026-09-14) */
     .cs-stat-row{border-radius:6px;cursor:pointer}
     .cs-stat-row:hover{background:var(--hover)}
-    .sidebar-nav{padding:16px 12px;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
+    .sidebar-nav{padding:10px 12px 16px;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
     .nav-section{font-size:10px;font-weight:700;color:var(--sub);letter-spacing:.1em;text-transform:uppercase;padding:0 8px;margin:16px 0 6px}
     .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;font-size:13px;font-weight:500;color:var(--sub);cursor:pointer;transition:all .15s;margin-bottom:2px}
     .nav-item:hover{background:var(--hover);color:var(--text)} .nav-item.active{background:rgba(246,173,9,.14);color:var(--warn-ink);border-left-color:var(--yellow);font-weight:600}
@@ -1262,6 +1263,7 @@
          간격은 예전 margin-top:8px 을 줄 위아래로 나눈 것이다. 접은 상태는 아래 미디어 규칙에서 예전 그대로. */
     .nav-parent{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;font-size:14px;font-weight:700;color:var(--text);cursor:pointer;transition:all .15s;margin-bottom:2px}
     .sidebar-nav > .nav-group{margin-top:8px}
+    .sidebar-nav > .nav-group:first-of-type{margin-top:0}   /* 맨 위 메뉴는 로고 선 바로 아래로(12-11) */
     .sidebar-nav > .nav-group + .nav-group{border-top:1px solid var(--border);padding-top:8px}
     .nav-parent:hover{background:var(--hover)}
     /* 폭을 고정한다 — ▼/▶ 는 폰트마다 폭이 달라, 이 값이 흔들리면 아래 뱃지 정렬도 함께 흔들린다. */
@@ -2279,7 +2281,8 @@ function sbFail(what, error, opts){
 const COLORS = ['#4f8ef7','#22d3a0','#fbbf24','#f87171','#a78bfa','#fb923c','#34d399','#60a5fa'];
 
 const Icon = {
-  dashboard: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>,
+  // 대시보드 — «그래프» 모양(제니 12-11). 축 + 막대 셋.
+  dashboard: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 3v18h18"/><line x1="8" y1="17" x2="8" y2="12"/><line x1="13" y1="17" x2="13" y2="7"/><line x1="18" y1="17" x2="18" y2="10"/></svg>,
   entry:     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
   history:   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
   agents:    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
@@ -2291,6 +2294,10 @@ const Icon = {
   autoDelivery: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>,
   refunds: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>,
   costs: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><rect x="8" y="10" width="8" height="8"/></svg>,
+  // ★ 12-11 제니 «메뉴 아이콘을 모두 같은 규격으로» — 이모지(💬📢📚🕘)였던 넷을 같은 선 아이콘(16px · 선 2)으로.
+  templates: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>,
+  notices: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/><path d="M20 6a8 8 0 0 1 0 12"/></svg>,
+  manuals: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>,
   // 물류 — «상자» 모양(2026-10-26).
   logistics: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><line x1="12" y1="13" x2="12" y2="21"/></svg>,
   // CS 관리 — «표(티켓)» 모양. ★ 환불 아이콘을 돌려쓰지 않는다. 두 메뉴가 나란히
@@ -24719,11 +24726,28 @@ function CsTicketsPage({currentUserEmail, role, canRefund, canDelete=false, canS
   //   새 목록의 맨 아래를 보고 있게 된다. 첫 줄부터 읽으려고 매번 손으로 올려야 한다.
   const goPage = (n)=>{
     setPage(n);
-    const el = wrapRef.current;
-    if(el && el.scrollIntoView) el.scrollIntoView({block:'start', behavior:'smooth'});
+    // ★ 쪽을 넘기면 «화면 맨 위» 로 올린다(제니 12-11 — 위·아래 어느 단추든).
+    //   전엔 표 머리를 화면 위에 맞췄다(scrollIntoView) → 위쪽 단추에선 오히려 아래로 내려갔다.
+    //   스크롤은 본문 칸이 할 수도, 창이 할 수도 있어 표에서 위로 올라가며 스크롤되는 칸을 모두 0 으로.
+    let el = wrapRef.current;
+    while(el){ if(el.scrollTop) el.scrollTop = 0; el = el.parentElement; }
+    window.scrollTo(0,0);
   };
   const pageCount = Math.max(1, Math.ceil(list.length / pageSize));
   const pageSafe  = Math.min(page, pageCount);
+  // ── 쪽 이동 단추 — 표 위 건수 줄 오른쪽 끝과 맨 아래, 두 곳에서 같은 것을 쓴다(제니 12-11).
+  //   ★ 한 쪽뿐이면 아예 안 그린다 — 늘 그려 두면 «더 있나» 하고 눌러 보게 된다.
+  //   ★ 첫 쪽·끝 쪽에서 그 방향 버튼은 흐려진다(누를 수 없다는 것이 보여야 한다).
+  const pagerBtn = (off)=>({padding:'3px 9px',borderRadius:6,fontSize:11,fontFamily:'inherit',
+    background:'transparent',border:'1px solid '+CS_LINE,
+    color: off ? '#4A5878' : 'var(--sub)', cursor: off ? 'default' : 'pointer'});
+  const pager = pageCount>1 ? (
+    <span style={{display:'flex',alignItems:'center',gap:6,fontSize:11}}>
+      <button onClick={()=>goPage(Math.max(1,pageSafe-1))} disabled={pageSafe<=1} style={pagerBtn(pageSafe<=1)}>◀</button>
+      <span style={{fontVariantNumeric:'tabular-nums',color:'var(--text)'}}>{pageSafe} / {pageCount}</span>
+      <button onClick={()=>goPage(Math.min(pageCount,pageSafe+1))} disabled={pageSafe>=pageCount} style={pagerBtn(pageSafe>=pageCount)}>▶</button>
+    </span>
+  ) : null;
   const pageList  = useMemo(()=>
     list.slice((pageSafe-1)*pageSize, pageSafe*pageSize), [list,pageSafe,pageSize]);
 
@@ -24894,7 +24918,7 @@ function CsTicketsPage({currentUserEmail, role, canRefund, canDelete=false, canS
   return (
     <div className="section" style={{contain:'inline-size'}}>
       <div className="cs-page-head" style={{marginBottom:20,display:'flex',alignItems:'baseline',gap:12,flexWrap:'wrap'}}>
-        <h1 style={{fontSize:20,fontWeight:700,margin:0,color:'var(--text)'}}>🎫 CS 관리</h1>
+        <h1 style={{fontSize:20,fontWeight:700,margin:0,color:'var(--text)'}}>🎫 티켓 관리</h1>
         <span style={{fontSize:12,color:'var(--sub)'}}>고객 접수부터 정산 반영까지 과정을 관리</span>
       </div>
 
@@ -25232,6 +25256,22 @@ function CsTicketsPage({currentUserEmail, role, canRefund, canDelete=false, canS
       </div>
       </div>
 
+      {/* ★ 건수를 표 위에서도(제니 12-11 «갯수를 리스트 상단에서»). 처음엔 «페이지 보기 옆» 이었는데
+          필터 줄 남는 자리가 1500px 에서 53px 뿐이라 [7일][30일] 이 꺾였다 → 표 바로 위 왼쪽(제니 고름).
+          아래 쪽 넘기기 줄과 같은 값. 검색 중엔 아래 안내 줄이 건수를 말하므로 안 띄운다. */}
+      {!q.trim() && rows!==null && settings!==null && (
+        <div style={{display:'flex',alignItems:'center',gap:8,margin:'0 0 8px 2px',minHeight:24}}>
+          <span data-cs-count-top style={{fontSize:12,color:'var(--sub)'}}>
+            {list.length===0 ? <b style={{color:'var(--text)'}}>0건</b>
+              : <>{((pageSafe-1)*pageSize+1).toLocaleString()}–{Math.min(pageSafe*pageSize, list.length).toLocaleString()}
+                  {' / '}<b style={{color:'var(--text)'}}>{list.length.toLocaleString()}건</b></>}
+            <span style={{opacity:.75}}> · 전체 {(rows||[]).length.toLocaleString()}건</span>
+          </span>
+          <div style={{flex:1}}></div>
+          {/* 쪽 넘기기 — 표 오른쪽 끝에 맞춘다(제니 12-11 «추가된 줄 우측 끝에») */}
+          <span data-cs-pager-top>{pager}</span>
+        </div>
+      )}
       {/* ★ 2026-11-25 — 검색 중엔 «무엇을 뒤졌나» 를 한 줄로 말한다(칩·필터를 안 보고 전체 티켓). */}
       {q.trim() && rows!==null && (
         <div style={{fontSize:11.5,color:'var(--sub)',margin:'0 0 8px 2px'}}>
@@ -25516,25 +25556,8 @@ function CsTicketsPage({currentUserEmail, role, canRefund, canDelete=false, canS
         {q.trim() && <span style={{color:'var(--accent)'}}>
           🔎 칩과 상관없이 전체에서 찾았습니다</span>}
         <div style={{flex:1}}></div>
-        {/* ── 쪽 이동 ──────────────────────────────────────────────────
-            ★ 한 쪽뿐이면 아예 안 그린다 — 늘 그려 두면 «더 있나» 하고 눌러 보게 된다.
-            ★ 첫 쪽·끝 쪽에서 그 방향 버튼은 흐려진다(누를 수 없다는 것이 보여야 한다). */}
-        {pageCount>1 && (
-          <span style={{display:'flex',alignItems:'center',gap:6}}>
-            <button onClick={()=>goPage(Math.max(1,pageSafe-1))} disabled={pageSafe<=1}
-              style={{padding:'3px 9px',borderRadius:6,fontSize:11,fontFamily:'inherit',
-                background:'transparent',border:'1px solid '+CS_LINE,
-                color: pageSafe<=1 ? '#4A5878' : 'var(--sub)',
-                cursor: pageSafe<=1 ? 'default' : 'pointer'}}>◀</button>
-            <span style={{fontVariantNumeric:'tabular-nums',color:'var(--text)'}}>
-              {pageSafe} / {pageCount}</span>
-            <button onClick={()=>goPage(Math.min(pageCount,pageSafe+1))} disabled={pageSafe>=pageCount}
-              style={{padding:'3px 9px',borderRadius:6,fontSize:11,fontFamily:'inherit',
-                background:'transparent',border:'1px solid '+CS_LINE,
-                color: pageSafe>=pageCount ? '#4A5878' : 'var(--sub)',
-                cursor: pageSafe>=pageCount ? 'default' : 'pointer'}}>▶</button>
-          </span>
-        )}
+        {/* ── 쪽 이동 — 위(건수 줄 오른쪽 끝)와 같은 단추(pager) */}
+        {pager}
       </div>
 
       {/* ── 환불 관리로 일괄 넘기기 (제니 2026-09-09) ─────────────────────────
@@ -26781,7 +26804,7 @@ function CsDeleteRoleSettings({currentUserEmail}){
     <div style={{width:'100%',maxWidth:'max(680px, 62%)'}}>
       <CsSetNote>
         <b>티켓 삭제</b> — 중복으로 등록된 티켓처럼 <b>지워야 하는 건</b>을 누가 지울 수 있는지 정합니다.
-        켜진 권한에만 티켓 목록의 일괄 편집 바와 티켓 상세 머리에 <b>[🗑 삭제]</b> 가 보입니다. 운영팀은 늘 지울 수 있습니다.
+        켜진 권한에만 티켓 관리의 일괄 편집 바와 티켓 상세 머리에 <b>[🗑 삭제]</b> 가 보입니다. 운영팀은 늘 지울 수 있습니다.
         <br/>★ 삭제는 <b>되돌릴 수 없습니다</b>. 원칙은 지우지 않고 «철회» 로 종결하는 것이고, 삭제는 잘못 만들어진 건에만 씁니다.
         <br/>★ <b>화면만 가리는 것이 아닙니다</b> — 데이터베이스 규칙(DB)도 이 설정을 그대로 봅니다.
         <br/>★ 묶음(메인·서브)은 <b>어느 하나를 지워도 통째로</b> 지워집니다 — 묻는 창에 몇 건이 함께 가는지 적힙니다.
@@ -26809,7 +26832,7 @@ function CsDeleteRoleSettings({currentUserEmail}){
                     border:'1px solid rgba(34,211,160,.45)',color:'var(--ok-ink)'}}>DB</span>
                 </div>
                 <div style={{fontSize:10.5,color:'var(--sub)',marginTop:2}}>
-                  티켓 목록에서 건을 골라 일괄 편집 바의 [🗑 삭제] · 티켓 상세 머리의 [🗑 삭제]</div>
+                  티켓 관리에서 건을 골라 일괄 편집 바의 [🗑 삭제] · 티켓 상세 머리의 [🗑 삭제]</div>
               </td>
               {CS_ROLES.map(r=>(
                 <td key={r.id} style={{...csSetTd, textAlign:'center'}}>
@@ -28923,7 +28946,7 @@ function CsSettleSettings({currentUserEmail, isMaster=false}){
       {isMaster && (
       <div style={{maxWidth:'max(680px, 62%)'}}>
       <CsSetNote>
-        <b>정산 양식</b> — 티켓 목록 <b>[정산 대기]</b> 칩의 <b>[⬇ 정산 양식]</b> 은 정산 시스템 «수기 반영» 양식(26칸) 그대로 내려받습니다.
+        <b>정산 양식</b> — 티켓 관리 <b>[정산 대기]</b> 칩의 <b>[⬇ 정산 양식]</b> 은 정산 시스템 «수기 반영» 양식(26칸) 그대로 내려받습니다.
         <br/>수수료(M)와 자체품목코드(V)는 아래 <b>수수료표</b>에서 <b>품목코드 + 주문일</b>로 찾아 넣습니다.
         <br/>★ 수수료: % 는 숫자만(«21») · 원은 등록 금액 그대로 «원» 을 붙입니다(상품금액이 차감이면 « -7670원» 처럼 마이너스 앞 한 칸) · 상품금액이 0 이면 비웁니다.
         <br/>★ 자체품목코드: 사입 flock03 · 매입/파트너재고 flock01 · 매입/자사재고 flock02 · 위탁은 비웁니다.
@@ -28939,7 +28962,7 @@ function CsSettleSettings({currentUserEmail, isMaster=false}){
           <tbody><tr style={{borderTop:'1px solid var(--border)'}}>
             <td style={{...csSetTd, whiteSpace:'nowrap'}}>
               <div style={{fontWeight:600}}>⬇ 정산 양식</div>
-              <div style={{fontSize:10.5,color:'var(--sub)',marginTop:2}}>티켓 목록 [정산 대기] 칩에서만 보입니다</div>
+              <div style={{fontSize:10.5,color:'var(--sub)',marginTop:2}}>티켓 관리 [정산 대기] 칩에서만 보입니다</div>
             </td>
             {CS_ROLES.map(r=>(
               <td key={r.id} style={{...csSetTd, textAlign:'center'}}>
@@ -30380,7 +30403,7 @@ function CsTicketQuickSearch({goTicket, currentId}){
             <div style={{padding:'7px 12px',fontSize:11,color:'var(--sub)',
               borderBottom:'1px solid var(--border)'}}>
               {total>list.length
-                ? <>{total}건 찾음 · 최근 {list.length}건만 보입니다 — 더 좁혀 찾거나 티켓 목록에서 같은 말로 찾으세요</>
+                ? <>{total}건 찾음 · 최근 {list.length}건만 보입니다 — 더 좁혀 찾거나 티켓 관리에서 같은 말로 찾으세요</>
                 : <>{total}건 찾음 · 최근 순</>}
             </div>
             {list.map((t,i)=>(
@@ -40776,7 +40799,7 @@ const CS_MENU_DEFS = [
   //   ★ 평소에는 설정이 이긴다: dev 에는 제니가 저장해 둔 값(전원)이 있어 그대로 돌고,
   //     운영에는 씨앗(sql/console_menu_allows.sql)이 master 만으로 들어간다.
   //   ★ 열 때는 설정 화면에서 체크만 하면 된다 — 이 줄을 다시 고칠 일이 없다.
-  {id:'csTickets',     g:'CS 관리',   label:'티켓 목록',        base:['master']},
+  {id:'csTickets',     g:'CS 관리',   label:'티켓 관리',        base:['master']},
   {id:'csDraft',       g:'CS 관리',   label:'공급사 접수',      base:['master']},
   // ★ 통계(2026-09-14) — 담당자별 실적이 들어가 기본은 master 만.
   {id:'csStats',       g:'CS 관리',   label:'통계',             base:['master']},
@@ -40897,12 +40920,12 @@ const CS_ACTION_DEFS = [
   //   삭제 권한 탭**이다(제니 지시 · 티켓 쪽 권한은 거기 모여 있다). 이 격자에서는 읽기만 —
   //   두 자리에서 고치게 두면 늦게 저장한 쪽이 먼저 저장한 값을 조용히 덮는다.
   {id:'csTickets.delete', menu:'CS 관리', label:'티켓 삭제', guard:'db', editor:'csSettings',
-   hint:'티켓 목록·상세의 [🗑 삭제] — 묶음은 통째로 · 되돌릴 수 없다 · 고치는 곳은 CS 관리 › 설정 › 삭제 권한',
+   hint:'티켓 관리·상세의 [🗑 삭제] — 묶음은 통째로 · 되돌릴 수 없다 · 고치는 곳은 CS 관리 › 설정 › 삭제 권한',
    base:['master','manager']},
   // ★ 정산 양식 내려받기(2026-11-30 · 제니: [정산 대기] 칩에서만 · 보이는 권한도 설정 · 기본 운영팀만).
   //   읽기만 하는 단추라 DB 가 막을 «쓰기» 가 없다 → guard 'ui'(화면이 감춘다). 고치는 곳은 CS 관리 › 정산 관리.
   {id:'csTickets.settleExport', menu:'CS 관리', label:'정산 양식 내려받기', guard:'ui', editor:'csSettle',
-   hint:'티켓 목록 [정산 대기] 칩의 [⬇ 정산 양식] — 고치는 곳은 CS 관리 › 정산 관리',
+   hint:'티켓 관리 [정산 대기] 칩의 [⬇ 정산 양식] — 고치는 곳은 CS 관리 › 정산 관리',
    base:['master']},
   {id:'entry.delete', menu:'데이터 입력', label:'데이터 삭제', guard:'db',
    hint:'[데이터 내역] 의 [삭제] — 그 날짜의 일일·상담원 기록이 함께 지워진다',
@@ -41079,7 +41102,7 @@ const PAGE_LABELS = {
   dashboard:'대시보드', entry:'상담 입력', agentAnalysis:'상담원 분석',
   products:'상품 관리', delays:'배송지연', suppliers:'공급사',
   autoDelivery:'자동발송', refunds:'환불 관리', costs:'비용 비교 도구', agents:'인력 관리',
-  csTickets:'CS 관리', csNew:'새 티켓', csTicket:'티켓 상세', csSettings:'CS 설정', csSettle:'정산 관리',
+  csTickets:'티켓 관리', csNew:'새 티켓', csTicket:'티켓 상세', csSettings:'CS 설정', csSettle:'정산 관리',
   csDraft:'공급사 접수 문안', csStats:'CS 통계', manuals:'메뉴얼 관리', notices:'공지 사항', msgTemplates:'안내 템플릿',
   logistics:'발주 분류',
 };
@@ -42046,7 +42069,7 @@ function CsActionRoles({currentUserEmail, card, head, onSaved}){
 // ★ 아래 배열의 차례가 «코드 기본» 이다(2026-10-14 제니 확정 차례 그대로).
 const CS_NAV_BLOCKS = [
   {id:'notices',      label:'공지 사항'},
-  {id:'csMgmt',       label:'CS 관리',        kids:'티켓 목록 · 공급사 접수 · 통계 · 설정'},
+  {id:'csMgmt',       label:'CS 관리',        kids:'티켓 관리 · 공급사 접수 · 통계 · 설정'},
   {id:'productMgmt',  label:'상품 관리',      kids:'상품 정보 · 배송지연 관리 · 공급사 관리 · 디지털 상품 발송'},
   {id:'msgTemplates', label:'안내 템플릿'},
   {id:'refunds',      label:'환불 관리'},
@@ -42197,7 +42220,7 @@ function CsThemePick({card, head}){
                   padding:9,marginBottom:9}}>
                   <div style={{background:s.card,border:'1px solid '+s.line,borderRadius:5,
                     padding:'7px 9px'}}>
-                    <div style={{fontSize:11,fontWeight:700,color:s.text}}>티켓 목록</div>
+                    <div style={{fontSize:11,fontWeight:700,color:s.text}}>티켓 관리</div>
                     <div style={{fontSize:10,color:s.sub,marginTop:3}}>홍길동 · 010-0000-0000</div>
                   </div>
                 </div>
@@ -42723,6 +42746,10 @@ function AccountPage({session,role,alerts,onGo,onMenuSaved,onActionSaved,onNavSa
 const CS_RELEASE_AUTHOR = 'jenny@floc.kr';
 const CS_NOTICE_DAYS = 30;
 const CS_RELEASE_NOTES = [
+  {ver:'v20261211r', at:'2026-12-11T19:35:00+09:00', title:'메뉴가 조금 달라졌어요',
+   body:'• **CS 관리 › «티켓 목록»** 이 **«티켓 관리»** 로 이름이 바뀌었어요.\n'
+      + '• 티켓 관리 표 바로 위에 **건수**와 **쪽 넘기기(◀ 1 / 4 ▶)** 가 생겼어요. 쪽을 넘기면 화면 맨 위로 올라가요.\n'
+      + '• 왼쪽 메뉴 아이콘을 같은 모양으로 맞추고, 메뉴를 조금 위로 올렸어요.'},
   {ver:'v20261211d', at:'2026-12-11T17:35:00+09:00', title:'CS 통계를 엑셀로 내려받을 수 있어요',
    body:'**CS 관리 › 통계** 오른쪽 위 **[📥 엑셀 다운로드]** 를 누르면, 지금 보고 있는 기간·필터 그대로 엑셀 파일이 받아져요.\n\n'
       + '• **요약** 탭: 주요 숫자 + 접수·종결 추이, 접수 유형, 처리 방향 그래프\n'
@@ -43635,7 +43662,7 @@ function App() {
           <span>원룸 CS 운영 콘솔</span>
         </div>
         <nav className="sidebar-nav">
-          <div className="nav-section">메뉴</div>
+          {/* «메뉴» 작은 머리글은 뺐다(제니 12-11 «'메뉴' 단어 삭제하고 위로 올려줘») */}
           {/* ★ 2026-10-15 — 1뎁스 일곱 덩어리를 «설정의 차례대로» 그린다(제니: 메뉴 순서를 기능으로).
               차례는 계정 정보 · 설정 › 화면 › «메뉴 순서»(master)에서 끌어 바꾸고 console_settings.nav_order 에 담긴다.
               ★ 덩어리 «안» 은 한 글자도 안 바꿨다 — 권한(canMenu)·모양·동작은 그대로, 자리만 설정을 따른다.
@@ -43671,7 +43698,7 @@ function App() {
                     const here = !csNavNewTab && csTabMenu(cur)==='csTickets';
                     const t = navigateTo('csTickets');
                     if(t && here && t===before) setTv(t,{chip:'all', flt:CS_FILTER0}); }}>
-                  <span className="nav-label">티켓 목록</span><RoleTag on={masterOnly('csTickets')}/>
+                  <span className="nav-label">티켓 관리</span><RoleTag on={masterOnly('csTickets')}/>
                 </div>
               )}
               {/* ★★ 「공급사 접수」는 메뉴로도 연다(제니 2026-09-04) — 하루 두 번 몰아
@@ -43759,7 +43786,7 @@ function App() {
             <div className="nav-parent" onClick={()=>navigateTo('msgTemplates')}
               title={navCollapsed?'안내 템플릿':undefined}
               style={page==='msgTemplates' ? {background:'rgba(246,173,9,.08)',color:'#F6AD09'} : {}}>
-              <span style={{width:16,display:'inline-block',textAlign:'center',fontSize:14,lineHeight:1}}>💬</span><span className="nav-label">안내 템플릿</span><RoleTag on={masterOnly('msgTemplates')}/>
+              {Icon.templates}<span className="nav-label">안내 템플릿</span><RoleTag on={masterOnly('msgTemplates')}/>
             </div>
             </div>
           ),
@@ -43784,7 +43811,7 @@ function App() {
             <div className="nav-parent" data-nav-notices onClick={()=>navigateTo('notices')}
               title={navCollapsed?'공지 사항':undefined}
               style={page==='notices' ? {background:'rgba(246,173,9,.08)',color:'#F6AD09'} : {}}>
-              <span style={{width:16,display:'inline-block',textAlign:'center',fontSize:14,lineHeight:1}}>📢</span><span className="nav-label">공지 사항</span>
+              {Icon.notices}<span className="nav-label">공지 사항</span>
               {notices.unread.length>0 && <span className="nav-tag" title={'안 읽은 공지 '+notices.unread.length+'건'}>{notices.unread.length}</span>}
             </div>
             </div>
@@ -43796,7 +43823,7 @@ function App() {
             <div className="nav-parent" onClick={()=>navigateTo('manuals')}
               title={navCollapsed?'메뉴얼 관리':undefined}
               style={page==='manuals' ? {background:'rgba(246,173,9,.08)',color:'#F6AD09'} : {}}>
-              <span style={{width:16,display:'inline-block',textAlign:'center',fontSize:14,lineHeight:1}}>📚</span><span className="nav-label">메뉴얼 관리</span><RoleTag on={masterOnly('manuals')}/>
+              {Icon.manuals}<span className="nav-label">메뉴얼 관리</span><RoleTag on={masterOnly('manuals')}/>
             </div>
             </div>
           ),
@@ -43960,7 +43987,7 @@ function App() {
           {canMenu('auditLog') && (
             <div className={`nav-item ${page==='auditLog'?'active':''}`} onClick={()=>navigateTo('auditLog')}
               title={navCollapsed?'변경 이력':undefined} style={{marginBottom:0}}>
-              <span style={{width:18,display:'inline-block',textAlign:'center'}}>🕘</span><span className="nav-label">변경 이력</span><RoleTag on={masterOnly('auditLog')}/>
+              {Icon.history}<span className="nav-label">변경 이력</span><RoleTag on={masterOnly('auditLog')}/>
             </div>
           )}
           {canMenu('agents') && (
