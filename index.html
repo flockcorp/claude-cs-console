@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- v20261216d_template_notice -->
+<!-- (2026-12-16 c) 제니 — 배송 지연 알림톡 템플릿을 «배송 지연 안내_1214»(KA01TP261214061503744h9ExENyRv5m)로 교체: 미리보기 제목 «[원룸만들기] 배송 안내» · 문장 «상품의 발송 일정을 안내드립니다» · 예상 발송일 → 지연 사유 차례. 함수 notify-blast 는 본문·템플릿 ID 를 코드에 함께(비밀값 대신). -->
 <!-- v20261216b_delay_notice -->
 <!-- (2026-12-16 a) 제니 — 배송 지연 › 지연 상품 추가 [처리 방향] 세 방식마다 「?」(DELAY_SEND_HINTS · 발송 기준 · 공통 = 코드 매칭·한 번만·자동 확인 시각·발송 시간) · 주문일+N일 안내 «매시간» → 실제 일정. 함께: notify-blast 폴링 창 «등록한 날~오늘»(백업 저장소 functions). -->
 <!-- v20261214o_rename_total_inbound -->
@@ -15483,20 +15485,20 @@ function DelayAlimtalkPreview({ selectedProduct, variants, selectedVariantCodes,
 
         {/* 본문 */}
         <div style={{background:'#fff',padding:'14px 14px',borderBottomLeftRadius:10,borderBottomRightRadius:10,fontSize:12,lineHeight:1.7,color:'#222'}}>
-          <div style={{fontWeight:700,marginBottom:8}}>[원룸만들기] 배송 지연 안내</div>
+          <div style={{fontWeight:700,marginBottom:8}}>[원룸만들기] 배송 안내</div>
           <div style={{marginBottom:10}}>
             {renderVal('{고객명}','c')}님, 안녕하세요.<br/>
             원룸만들기를 이용해 주셔서 감사합니다.
           </div>
           <div style={{marginBottom:10}}>
-            고객님께서 {renderVal('{주문일}','d')}에 주문하신 아래 상품이 배송 지연되고 있어 안내드립니다.
+            고객님께서 {renderVal('{주문일}','d')}에 주문하신 상품의 발송 일정을 안내드립니다.
           </div>
           <div style={{marginBottom:10,paddingLeft:2}}>
             ▶ 주문번호: {renderVal('{주문번호}','o')}<br/>
             ▶ 상품명: {renderVal(productName,'p')}<br/>
             ▶ 옵션: {renderVal(previewOption,'op')}<br/>
-            ▶ 지연 사유: {renderVal(displayReason,'r')}<br/>
-            ▶ 예상 발송일: {renderVal(displayEta,'e')}
+            ▶ 예상 발송일: {renderVal(displayEta,'e')}<br/>
+            ▶ 지연 사유: {renderVal(displayReason,'r')}
           </div>
           <div style={{marginBottom:10,fontSize:11,color:'#666'}}>
             (* 예상 발송일은 상황에 따라 변동이 있을 수 있습니다.)
@@ -43109,6 +43111,11 @@ function AccountPage({session,role,alerts,onGo,onMenuSaved,onActionSaved,onNavSa
 const CS_RELEASE_AUTHOR = 'jenny@floc.kr';
 const CS_NOTICE_DAYS = 30;
 const CS_RELEASE_NOTES = [
+  {ver:'v20261216c', at:'2026-12-16T14:08:00+09:00', title:'배송 지연 알림톡 문구가 바뀌었어요', audience:['master'],
+   body:'• 배송 지연 알림톡이 새 템플릿 **«배송 지연 안내_1214»** 로 나가요.\n'
+     +'• 제목 «[원룸만들기] 배송 안내» · «주문하신 상품의 발송 일정을 안내드립니다» · 항목은 **예상 발송일 → 지연 사유** 차례예요.\n'
+     +'• [+ 지연 상품 추가] 의 알림톡 미리보기도 같은 문구로 바꿨어요.',
+  },
   {ver:'v20261216a', at:'2026-12-16T13:30:00+09:00', title:'배송 지연 알림이 주말·연휴 주문도 챙겨요', audience:['master'],
    body:'• 자동 지연 알림이 이제 **«지연 등록한 날 ~ 오늘»** 주문을 찾아요(최대 90일). 금·토 주문이 월요일에 배송준비중이 되어도(연휴도) 빠지지 않아요.\n'
      +'• 등록 전 주문은 지금처럼 빠지고, 이미 받은 주문에는 다시 보내지 않아요.\n'
